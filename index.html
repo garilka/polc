@@ -245,6 +245,15 @@ button.rec-sticker:focus-visible{outline:2px solid var(--ink);outline-offset:3px
 .rec-received-emoji{--sticker-size:44px}
 .rec-mini{--sticker-size:24px}
 
+
+/* Six small-scale wayfinding pictograms. Only navigation changes; recommendation and avatar stickers retain their atlas. */
+.nav-pictogram{display:inline-block;flex:none;width:calc(var(--nav-picto-height,24px) * 1.6);height:var(--nav-picto-height,24px);background-color:currentColor;mask-image:url("icons/stickers/polc-nav-v2.png");mask-size:600% 100%;mask-position:var(--nav-x) 50%;mask-repeat:no-repeat;vertical-align:middle}
+.category .reference-cat{width:35px;height:22px;--nav-picto-height:22px}
+.navglyph{height:30px;--nav-picto-height:30px}
+.user-glyph{--nav-picto-height:20px}
+.empty .user-glyph{--nav-picto-height:27px}
+.shared-badge .user-glyph,.share-control-icon .user-glyph{--nav-picto-height:14px}
+
 </style></head>
 <body><main class="shell"><header class="header"><button class="brand" onclick="go('collection')" aria-label="Polc home"><span id="logo" aria-hidden="true"></span>polc</button><button id="header-avatar" class="avatar" onclick="profile()" aria-label="Profile">I</button></header><div id="app"></div></main><nav class="nav"><div class="navinner" id="nav"></div></nav><div id="modal"></div><div id="toast" class="toast hidden" role="status"></div>
 <script>
@@ -261,7 +270,12 @@ function sticker(value){
  const i=item[0],x=(i%7)*100/6,y=Math.floor(i/7)*100/7;
  return '<span class="ink-sticker" aria-hidden="true" style="--sprite-x:'+x+'%;--sprite-y:'+y+'%"></span>';
 }
-const ic=(k)=>userGlyphs[k]?'<span class="user-glyph" aria-hidden="true">'+sticker(userGlyphs[k])+'</span>':'<svg viewBox="0 0 24 24" aria-hidden="true">'+icons[k]+'</svg>';
+const navPictogramIndices={film:0,tv:1,game:2,shelf:3,search:4,users:5};
+function navPictogram(k){
+ const i=navPictogramIndices[k];
+ return '<span class="nav-pictogram" aria-hidden="true" style="--nav-x:'+(i*20)+'%"></span>';
+}
+const ic=(k)=>userGlyphs[k]?'<span class="user-glyph" aria-hidden="true">'+navPictogram(k)+'</span>':'<svg viewBox="0 0 24 24" aria-hidden="true">'+icons[k]+'</svg>';
 const cats={film:'Movies',tv:'TV Shows',game:'Games'}, singular={film:'Movie',tv:'TV Show',game:'Game'}, stateNames={want:'Planned',doing:'In progress',done:'Finished'};
 const tmdb='https://image.tmdb.org/t/p/w342/';
 const data=[
@@ -298,13 +312,13 @@ const save=()=>{put('polc-items-v2',library);put('polc-custom-v1',custom);put('p
 const poster=(m,marks=true,item=library[m.id])=>{return '<div class="poster'+(m.type==='film'?' movie-case':'')+'" style="--cover:'+esc(m.color)+'"><span class="postername">'+esc(m.title)+'</span>'+(m.img?'<img loading="lazy" src="'+esc(m.img)+'" alt="" onerror="this.remove()">':'')+(marks&&item?(item.rating?'<span class="score">'+ic('star')+item.rating+'</span>':item.status==='want'?'<span class="saveicon">'+ic('bookmark')+'</span>':item.status==='doing'?'<span class="saveicon">'+ic('clock')+'</span>':''):'')+(marks&&item?.shared===true?'<span class="shared-badge" title="Shared with friends" aria-label="Shared with friends">'+ic('users')+'</span>':'')+'</div>'}
 const tile=(m)=>'<button class="tile'+(m.type==='film'?' movie-tile':'')+'" onclick="detail(\''+m.id+'\')">'+poster(m)+'<h3>'+esc(m.title)+'</h3><div class="meta">'+esc(m.year||singular[m.type])+(m.year&&library[m.id]?'<span class="dot"></span>'+stateNames[library[m.id].status]:'')+'</div></button>';
 const pixelIcons={film:'icons/polc-film-clapper-v4.png',tv:'icons/polc-sorozat-tv-v4.png',game:'icons/polc-jatek-kontroller-v4.png'};
-function categories(selected,action,allOption=false){return '<div class="categories">'+(allOption?'<button class="category '+(selected==='all'?'active':'')+'" onclick="'+action+'(\'all\')">All</button>':'')+Object.entries(cats).map(([k,v])=>'<button aria-label="'+esc(v)+'" class="category '+(selected===k?'active':'')+'" onclick="'+action+'(\''+k+'\')">'+ '<span class="reference-cat reference-'+k+'" aria-hidden="true">'+sticker(userGlyphs[k])+'</span><span class="category-label">'+esc(v)+'</span></button>').join('')+'</div>'}
+function categories(selected,action,allOption=false){return '<div class="categories">'+(allOption?'<button class="category '+(selected==='all'?'active':'')+'" onclick="'+action+'(\'all\')">All</button>':'')+Object.entries(cats).map(([k,v])=>'<button aria-label="'+esc(v)+'" class="category '+(selected===k?'active':'')+'" onclick="'+action+'(\''+k+'\')">'+ '<span class="reference-cat reference-'+k+'" aria-hidden="true">'+navPictogram(k)+'</span><span class="category-label">'+esc(v)+'</span></button>').join('')+'</div>'}
 function go(next){page=next;render();window.scrollTo(0,0)}
 function changeCat(c){cat=c;filter='all';render()}
 function changeSearch(c){searchCat=c;render()}
 function changeFilter(f){filter=f;render()}
 function setSort(v){sort=v;render()}
-function nav(){document.getElementById('nav').innerHTML=[['collection','shelf','Collection'],['search','search','Search'],['friends','users','Friends']].map(([p,i,t])=>'<button class="'+(page===p||(page==='friend'&&p==='friends')?'active':'')+'" onclick="go(\''+p+'\')"><span class="navicon"><span class="navglyph navglyph-'+p+'" aria-hidden="true">'+sticker(userGlyphs[i])+'</span></span>'+t+'</button>').join('')}
+function nav(){document.getElementById('nav').innerHTML=[['collection','shelf','Collection'],['search','search','Search'],['friends','users','Friends']].map(([p,i,t])=>'<button class="'+(page===p||(page==='friend'&&p==='friends')?'active':'')+'" onclick="go(\''+p+'\')"><span class="navicon"><span class="navglyph navglyph-'+p+'" aria-hidden="true">'+navPictogram(i)+'</span></span>'+t+'</button>').join('')}
 function collection(){let items=all().filter(m=>m.type===cat&&library[m.id]);let counts={all:items.length,want:items.filter(m=>library[m.id].status==='want').length,doing:items.filter(m=>library[m.id].status==='doing').length,done:items.filter(m=>library[m.id].status==='done').length};let filtered=items.filter(m=>filter==='all'||library[m.id].status===filter);if(sort==='title')filtered.sort((a,b)=>a.title.localeCompare(b.title,'en'));if(sort==='rating')filtered.sort((a,b)=>library[b.id].rating-library[a.id].rating);return '<div class="intro rec-intro collection-intro"><div class="page-heading"><h1>My Collection</h1></div>'+recommendationTray('self',true)+'<button class="add" onclick="go(\'search\')" aria-label="Add title">'+ic('plus')+'</button></div>'+categories(cat,'changeCat')+'<div class="filters">'+[['all','All'],['want','Planned'],['doing','In progress'],['done','Finished']].map(([k,v])=>'<button class="filter '+(filter===k?'active':'')+'" onclick="changeFilter(\''+k+'\')">'+v+' <small>'+counts[k]+'</small></button>').join('')+'</div><div class="sectiontitle"><h2>'+(filter==='all'?cats[cat]:stateNames[filter])+'</h2><select aria-label="Sort" class="sort" onchange="setSort(this.value)"><option value="default" '+(sort==='default'?'selected':'')+'>Default</option><option value="title" '+(sort==='title'?'selected':'')+'>Title</option><option value="rating" '+(sort==='rating'?'selected':'')+'>Rating</option></select></div>'+recommendationStage('self',true,filtered.length?'<div class="grid'+(cat==='film'?' movie-grid':'')+'">'+filtered.map(tile).join('')+'</div>':'<div class="empty">'+ic('shelf')+'<strong>This shelf is empty</strong>Find something to add to your shelf.<br><button class="primary" onclick="go(\'search\')">Search</button></div>',filtered.length)}
 function searchResults(){let q=query.toLowerCase().trim();let list=all().filter(m=>(searchCat==='all'||m.type===searchCat)&&(!q||(m.title+' '+(m.alias||'')).toLowerCase().includes(q)));return '<div class="sectiontitle" style="margin-top:23px"><h2>'+(query?'Results':'Discover')+'</h2><span>'+countTitles(list.length)+'</span></div>'+(list.length?'<div class="grid">'+list.map(tile).join('')+'</div>':'<div class="empty">'+ic('search')+'<strong>No results</strong>Try a different title, or add your own.</div>')+'<button class="secondary" style="width:100%;margin-top:25px" onclick="addCustom()">'+ic('plus').replace('<svg','<svg style="display:inline-block;vertical-align:middle;width:18px;height:18px;margin-right:6px"')+'Add a custom title</button>'}
 function searchPage(){return '<div class="intro search-intro"><div><h1>Search</h1></div></div><div class="searchbox">'+ic('search')+'<input id="query" type="search" placeholder="Movie, TV show or game..." value="'+esc(query)+'" oninput="updateQuery(this.value)" aria-label="Search"><button onclick="clearQuery()" aria-label="Clear">×</button></div>'+categories(searchCat,'changeSearch',true)+'<div id="results">'+searchResults()+'</div>'}
